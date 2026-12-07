@@ -1,399 +1,526 @@
-<section id="dashboard" class="hidden">
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ahlan Biriani - Cashier Portal</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--green:#176b3a;--yellow:#f5c542;--bg:#f4f7f2;--ink:#203328}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:Arial,sans-serif}
+header{background:var(--green);color:white;padding:20px}
+.head,main{max-width:1050px;margin:auto}
+.head{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.brand{font-size:23px;font-weight:bold}
+.tag{color:var(--yellow);font-size:13px;margin-top:5px}
+main{padding:16px}
+.card{background:white;border-radius:14px;padding:18px;margin-bottom:16px;box-shadow:0 2px 10px #0000000c}
+h2{color:var(--green);margin-top:0}
+h3{margin-bottom:8px}
+label{display:block;font-weight:bold;font-size:13px;margin:12px 0 6px}
+input,select,textarea{width:100%;padding:12px;border:1px solid #ccd5cc;border-radius:8px;font-size:15px;background:white}
+textarea{min-height:65px}
+button{border:0;border-radius:8px;padding:12px 16px;font-weight:bold;cursor:pointer;margin-top:10px}
+button:disabled{opacity:.5}
+.primary{background:var(--green);color:white}
+.yellow{background:var(--yellow);color:#203328}
+.light{background:#eaf3eb;color:var(--green)}
+.hidden{display:none!important}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.product,.order{border:1px solid #e0e8df;border-radius:11px;padding:13px;margin-top:10px}
+.price{font-weight:bold;color:var(--green);margin-top:5px}
+.notice{padding:12px;background:#fff3cd;border-radius:8px;margin-top:12px;font-size:14px}
+.error{background:#ffe4e1;color:#9b1c1c}
+.success{background:#e2f5e7;color:#176b3a}
+.muted{color:#68776d;font-size:13px}
+.pill{display:inline-block;padding:5px 9px;border-radius:20px;font-size:11px;font-weight:bold;background:#edf2ed}
+.paid{background:#e2f5e7;color:#176b3a}
+.unpaid{background:#fff0df;color:#995000}
+.partial{background:#fff5ce;color:#765900}
+hr{border:0;border-top:1px solid #e5e9e3;margin:15px 0}
+@media(max-width:600px){.grid{grid-template-columns:1fr}main{padding:10px}.card{padding:14px}.brand{font-size:20px}}
+</style>
+</head>
+<body>
+
+<header>
+ <div class="head">
+  <div>
+   <div class="brand">Ahlan Biriani</div>
+   <div class="tag">Crave it, have it · Cashier Portal</div>
+  </div>
+  <button id="logoutButton" class="yellow hidden">Log out</button>
+ </div>
+</header>
+
+<main>
+ <section id="loginBox" class="card" style="max-width:430px;margin:35px auto">
+  <h2>Cashier Login</h2>
+  <p class="muted">Sign in with your assigned Cashier account.</p>
+  <form id="loginForm">
+   <label>Email address</label>
+   <input id="email" type="email" autocomplete="username" required>
+   <label>Password</label>
+   <input id="password" type="password" autocomplete="current-password" required>
+   <button id="loginButton" class="primary" style="width:100%">Sign in</button>
+  </form>
+  <div id="loginMessage" aria-live="polite"></div>
+ </section>
+
+ <section id="dashboard" class="hidden">
   <div class="card">
-    <h2>Welcome, <span id="staffName">Cashier</span></h2>
-    <button class="yellow" onclick="logout()">Log out</button>
+   <h2>Welcome, <span id="staffName">Cashier</span></h2>
+   <p class="muted">Manage customer orders, payments and fulfilment.</p>
   </div>
 
-  <div id="remainingSections"></div>
-</section>
+  <section class="card">
+   <h2>Create Customer Order</h2>
+   <form id="orderForm">
+    <div class="grid">
+     <div>
+      <label>Customer name *</label>
+      <input id="customerName" maxlength="120" required>
+     </div>
+     <div>
+      <label>Customer phone *</label>
+      <input id="customerPhone" type="tel" maxlength="30" required>
+     </div>
+    </div>
 
+    <label>Order received through</label>
+    <select id="orderSource">
+     <option value="walk_in">Walk-in</option>
+     <option value="phone">Phone</option>
+     <option value="whatsapp">WhatsApp</option>
+     <option value="app">App</option>
+    </select>
+
+    <label>Delivery address</label>
+    <input id="deliveryAddress" maxlength="300">
+
+    <h3>Menu and quantities</h3>
+    <div id="menuItems">Loading menu...</div>
+
+    <label>Order notes</label>
+    <textarea id="orderNotes" maxlength="1000"></textarea>
+
+    <div id="orderMessage"></div>
+    <button id="createButton" class="primary" style="width:100%">Create Order</button>
+   </form>
+  </section>
+
+  <section class="card">
+   <div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap">
+    <h2 style="margin:0">Customer Orders</h2>
+    <button id="refreshButton" class="light">Refresh</button>
+   </div>
+   <label>Filter orders</label>
+   <select id="orderFilter">
+    <option value="all">All orders</option>
+    <option value="unpaid">Unpaid</option>
+    <option value="partial">Partially paid</option>
+    <option value="paid">Paid</option>
+   </select>
+   <div id="ordersList">Loading orders...</div>
+  </section>
+ </section>
 </main>
 
 <script>
+"use strict";
+
 const SUPABASE_URL = "https://mgajtshrdqjcyfuzhewm.supabase.co";
 const SUPABASE_KEY = "sb_publishable_HimU4_kBmJIyLzrTUSWCLw_R5FGWZQM";
 
-const db = window.supabase.createClient(
-  SUPABASE_URL,
-  SUPABASE_KEY
-);
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_KEY);
 
 let currentStaff = null;
 let products = [];
+let loadingOrders = false;
 
-function showMessage(id, text, type="notice") {
-  document.getElementById(id).innerHTML =
-    `<div class="notice ${type}">${text}</div>`;
+const $ = id => document.getElementById(id);
+
+function safe(value){
+ return String(value ?? "").replace(/[&<>"']/g,c=>({
+  "&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"
+ }[c]));
 }
 
-document.getElementById("loginForm").addEventListener("submit", async function(e) {
-  e.preventDefault();
-
-  showMessage("loginMessage", "Signing in...");
-
-  const email = document.getElementById("email").value.trim();
-  const password = document.getElementById("password").value;
-
-  const {error} = await db.auth.signInWithPassword({
-    email: email,
-    password: password
-  });
-
-  if (error) {
-    showMessage("loginMessage", error.message, "error");
-    return;
-  }
-
-  await checkCashier();
-});
-
-async function checkCashier() {
-  const {data:{user}, error} = await db.auth.getUser();
-
-  if (error || !user) {
-    showLogin();
-    return;
-  }
-
-  const {data:profile, error:profileError} = await db
-    .from("staff_profiles")
-    .select("id,full_name,role,active")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  if (
-    profileError ||
-    !profile ||
-    profile.role !== "cashier" ||
-    !profile.active
-  ) {
-    await db.auth.signOut();
-    showLogin();
-    showMessage(
-      "loginMessage",
-      "This account is not an active Cashier account.",
-      "error"
-    );
-    return;
-  }
-
-  currentStaff = profile;
-
-  document.getElementById("staffName").textContent =
-    profile.full_name || "Cashier";
-
-  document.getElementById("loginBox").classList.add("hidden");
-  document.getElementById("dashboard").classList.remove("hidden");
-
-  await loadProducts();
-  showCashierPage();
+function money(value){
+ return "KSh "+Number(value || 0).toLocaleString("en-KE",{
+  minimumFractionDigits:2,maximumFractionDigits:2
+ });
 }
 
-function showLogin() {
-  document.getElementById("loginBox").classList.remove("hidden");
-  document.getElementById("dashboard").classList.add("hidden");
+function showMessage(id,text,type="notice"){
+ $(id).innerHTML=text
+  ? `<div class="notice ${type}">${safe(text)}</div>` : "";
 }
 
-async function logout() {
-  await db.auth.signOut();
-  currentStaff = null;
+function showLogin(text=""){
+ $("loginBox").classList.remove("hidden");
+ $("dashboard").classList.add("hidden");
+ $("logoutButton").classList.add("hidden");
+ if(text)showMessage("loginMessage",text,"error");
+}
+
+async function login(event){
+ event.preventDefault();
+ $("loginButton").disabled=true;
+ showMessage("loginMessage","Signing in...");
+
+ const {error}=await db.auth.signInWithPassword({
+  email:$("email").value.trim(),
+  password:$("password").value
+ });
+
+ $("loginButton").disabled=false;
+
+ if(error){
+  showMessage("loginMessage",error.message,"error");
+  return;
+ }
+
+ await checkCashier();
+}
+
+async function checkCashier(){
+ const {data:{user},error}=await db.auth.getUser();
+
+ if(error || !user){
   showLogin();
+  return;
+ }
+
+ const {data:profile,error:profileError}=await db
+  .from("staff_profiles")
+  .select("id,full_name,role,active")
+  .eq("id",user.id)
+  .maybeSingle();
+
+ if(profileError || !profile || profile.role!=="cashier" || !profile.active){
+  await db.auth.signOut();
+  showLogin("This account is not an active Cashier account.");
+  return;
+ }
+
+ currentStaff=profile;
+ $("staffName").textContent=profile.full_name || "Cashier";
+ $("loginBox").classList.add("hidden");
+ $("dashboard").classList.remove("hidden");
+ $("logoutButton").classList.remove("hidden");
+
+ await loadProducts();
+ await loadOrders();
 }
 
-db.auth.onAuthStateChange((event) => {
-  if (event === "SIGNED_OUT") {
-    currentStaff = null;
-    showLogin();
-  }
+async function logout(){
+ await db.auth.signOut();
+ currentStaff=null;
+ showLogin();
+}
+
+async function loadProducts(){
+ $("menuItems").textContent="Loading menu...";
+
+ const {data,error}=await db.from("products")
+  .select("id,name,price,available")
+  .eq("available",true)
+  .order("name");
+
+ if(error){
+  $("menuItems").textContent="Menu error: "+error.message;
+  return;
+ }
+
+ products=data || [];
+
+ if(!products.length){
+  $("menuItems").textContent="No available products.";
+  return;
+ }
+
+ $("menuItems").innerHTML=products.map(p=>`
+  <div class="product">
+   <strong>${safe(p.name)}</strong>
+   <div class="price">${money(p.price)}</div>
+   <label>Quantity</label>
+   <input type="number" min="0" max="1000" step="1"
+    value="0" id="qty_${safe(p.id)}">
+  </div>
+ `).join("");
+}
+
+async function createOrder(event){
+ event.preventDefault();
+
+ const items=products.map(p=>({
+  product_id:p.id,
+  quantity:Number($("qty_"+p.id).value || 0)
+ })).filter(i=>i.quantity>0);
+
+ if(!items.length){
+  showMessage("orderMessage","Choose at least one product.","error");
+  return;
+ }
+
+ if(items.some(i=>!Number.isInteger(i.quantity)||i.quantity>1000)){
+  showMessage("orderMessage","Enter valid whole-number quantities.","error");
+  return;
+ }
+
+ $("createButton").disabled=true;
+ showMessage("orderMessage","Creating order...");
+
+ const {data,error}=await db.rpc("create_staff_order",{
+  p_customer_name:$("customerName").value.trim(),
+  p_customer_phone:$("customerPhone").value.trim(),
+  p_delivery_address:$("deliveryAddress").value.trim() || null,
+  p_order_source:$("orderSource").value,
+  p_notes:$("orderNotes").value.trim() || null,
+  p_items:items
+ });
+
+ $("createButton").disabled=false;
+
+ if(error){
+  showMessage("orderMessage",error.message,"error");
+  return;
+ }
+
+ $("orderForm").reset();
+ showMessage("orderMessage",
+  "Order created successfully. Order number: "+(data?.order_number ?? "Created"),
+  "success"
+ );
+
+ await loadOrders();
+}
+
+async function loadOrders(){
+ if(loadingOrders)return;
+ loadingOrders=true;
+ $("ordersList").textContent="Loading orders...";
+
+ const {data:orders,error}=await db.from("orders")
+  .select("*")
+  .order("created_at",{ascending:false})
+  .limit(100);
+
+ if(error){
+  $("ordersList").innerHTML=
+   `<div class="notice error">${safe(error.message)}</div>`;
+  loadingOrders=false;
+  return;
+ }
+
+ const filter=$("orderFilter").value;
+ const list=(orders || []).filter(o=>
+  filter==="all" || o.payment_status===filter
+ );
+
+ if(!list.length){
+  $("ordersList").textContent="No orders found.";
+  loadingOrders=false;
+  return;
+ }
+
+ const ids=list.map(o=>o.id);
+
+ const [itemResult,paymentResult]=await Promise.all([
+  db.from("order_items").select("*").in("order_id",ids),
+  db.from("payments").select("*").in("order_id",ids).order("paid_at",{ascending:false})
+ ]);
+
+ if(itemResult.error || paymentResult.error){
+  $("ordersList").textContent=
+   "Could not load order details: "+
+   (itemResult.error?.message || paymentResult.error?.message);
+  loadingOrders=false;
+  return;
+ }
+
+ const allItems=itemResult.data || [];
+ const allPayments=paymentResult.data || [];
+
+ $("ordersList").innerHTML=list.map(o=>{
+  const items=allItems.filter(i=>i.order_id===o.id);
+  const payments=allPayments.filter(p=>p.order_id===o.id);
+  const paid=payments.reduce((s,p)=>s+Number(p.amount || 0),0);
+  const total=Number(o.total || 0);
+  const balance=Math.max(0,total-paid);
+  const status=o.payment_status || "unpaid";
+  const cancelled=o.fulfilment_status==="cancelled";
+  const fullyPaid=status==="paid";
+
+  const paymentHistory=payments.map(p=>
+   `<div class="muted">${safe((p.method || "").toUpperCase())}: ${money(p.amount)}${p.reference?" · Ref: "+safe(p.reference):""}</div>`
+  ).join("");
+
+  return `
+   <article class="order">
+    <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+     <strong>Order #${safe(o.order_number)}</strong>
+     <span class="pill ${status==="paid"?"paid":status==="partial"?"partial":"unpaid"}">${safe(status.toUpperCase())}</span>
+    </div>
+
+    <p><strong>${safe(o.customer_name)}</strong><br>
+     ${safe(o.customer_phone)}</p>
+    <div class="muted">Received by: ${safe(o.order_source)} · ${safe(new Date(o.created_at).toLocaleString("en-KE"))}</div>
+
+    ${o.delivery_address?`<p class="muted">Address: ${safe(o.delivery_address)}</p>`:""}
+
+    <hr>
+    <strong>Items</strong>
+    <p>${items.map(i=>
+     `${safe(i.product_name)} × ${safe(i.quantity)} — ${money(i.line_total)}`
+    ).join("<br>")}</p>
+
+    <div class="grid">
+     <div>Order total<br><strong>${money(total)}</strong></div>
+     <div>Paid so far<br><strong>${money(paid)}</strong></div>
+     <div>Outstanding balance<br><strong>${money(balance)}</strong></div>
+     <div>Fulfilment<br><strong>${safe((o.fulfilment_status || "").replaceAll("_"," ").toUpperCase())}</strong></div>
+    </div>
+
+    ${payments.length?`<hr><strong>Payment history</strong>${paymentHistory}`:""}
+
+    ${o.notes?`<p class="muted">Notes: ${safe(o.notes)}</p>`:""}
+
+    <hr>
+    <h3>Record payment</h3>
+    <label>Amount received (KSh)</label>
+    <input type="number" id="amount_${safe(o.id)}"
+     min="0.01" max="${balance}" step="0.01"
+     placeholder="Enter amount" ${balance<=0||cancelled?"disabled":""}>
+
+    <label>Payment method</label>
+    <select id="method_${safe(o.id)}"
+     onchange="toggleReference('${safe(o.id)}')"
+     ${balance<=0||cancelled?"disabled":""}>
+     <option value="cash">Cash</option>
+     <option value="pochi">Pochi la Biashara</option>
+    </select>
+
+    <div id="refBox_${safe(o.id)}" class="hidden">
+     <label>Pochi transaction code</label>
+     <input id="ref_${safe(o.id)}" maxlength="100">
+    </div>
+
+    <button class="primary"
+     onclick="recordPayment('${safe(o.id)}')"
+     ${balance<=0||cancelled?"disabled":""}>Confirm payment</button>
+
+    <hr>
+    <h3>Order progress</h3>
+    ${!fullyPaid?'<p class="muted">Full payment is required before purchased or preparation progress can be recorded.</p>':""}
+
+    <select id="progress_${safe(o.id)}"
+     ${!fullyPaid||cancelled?"disabled":""}>
+     <option value="purchased">Purchased</option>
+     <option value="preparing">Preparing</option>
+     <option value="ready">Ready</option>
+     <option value="delivered">Delivered</option>
+     <option value="collected">Collected</option>
+    </select>
+
+    <button class="light"
+     onclick="updateProgress('${safe(o.id)}')"
+     ${!fullyPaid||cancelled?"disabled":""}>Update progress</button>
+
+    <div id="result_${safe(o.id)}"></div>
+   </article>
+  `;
+ }).join("");
+
+ loadingOrders=false;
+}
+
+function toggleReference(id){
+ const pochi=$("method_"+id).value==="pochi";
+ $("refBox_"+id).classList.toggle("hidden",!pochi);
+}
+
+function orderMessage(id,text,type="notice"){
+ const box=$("result_"+id);
+ if(box)box.innerHTML=`<div class="notice ${type}">${safe(text)}</div>`;
+}
+
+async function recordPayment(id){
+ const amount=Number($("amount_"+id).value);
+ const method=$("method_"+id).value;
+ const reference=$("ref_"+id)?.value.trim() || null;
+
+ if(!Number.isFinite(amount)||amount<=0){
+  orderMessage(id,"Enter a valid payment amount.","error");
+  return;
+ }
+
+ if(method==="pochi"&&!reference){
+  orderMessage(id,"Enter the Pochi transaction code.","error");
+  return;
+ }
+
+ if(!confirm(
+  "Confirm receipt of "+money(amount)+" by "+method.toUpperCase()+
+  "? Verify Pochi transactions in your Pochi account first."
+ ))return;
+
+ orderMessage(id,"Recording payment...");
+
+ const {error}=await db.rpc("confirm_order_payment",{
+  p_order_id:id,
+  p_amount:amount,
+  p_method:method,
+  p_reference:reference
+ });
+
+ if(error){
+  orderMessage(id,error.message,"error");
+  return;
+ }
+
+ orderMessage(id,"Payment successfully recorded.","success");
+ await loadOrders();
+}
+
+async function updateProgress(id){
+ const status=$("progress_"+id).value;
+
+ if(!confirm("Update order progress to "+status.replaceAll("_"," ")+"?"))return;
+
+ orderMessage(id,"Updating progress...");
+
+ const {error}=await db.rpc("update_order_fulfilment",{
+  p_order_id:id,
+  p_new_status:status
+ });
+
+ if(error){
+  orderMessage(id,error.message,"error");
+  return;
+ }
+
+ orderMessage(id,"Order progress updated.","success");
+ await loadOrders();
+}
+
+$("loginForm").addEventListener("submit",login);
+$("logoutButton").addEventListener("click",logout);
+$("orderForm").addEventListener("submit",createOrder);
+$("refreshButton").addEventListener("click",loadOrders);
+$("orderFilter").addEventListener("change",loadOrders);
+
+db.auth.onAuthStateChange((event)=>{
+ if(event==="SIGNED_OUT"){
+  currentStaff=null;
+  showLogin();
+ }
 });
-
-async function loadProducts() {
-  const {data,error} = await db
-    .from("products")
-    .select("id,name,price,available")
-    .eq("available", true)
-    .order("name");
-
-  if (error) {
-    alert("Could not load products: " + error.message);
-    return;
-  }
-
-  products = data || [];
-}
 
 checkCashier();
-
-function cashPageMessage(text, type="notice") {
-  const box = document.getElementById("cashMessage");
-  if (box) box.innerHTML = `<div class="notice ${type}">${text}</div>`;
-}
-
-function showCashierPage() {
-  document.getElementById("remainingSections").innerHTML = `
-    <div class="card">
-      <h2>Create Customer Order</h2>
-      <form id="cashOrderForm">
-        <label>Customer name</label>
-        <input id="cName" required>
-        <label>Phone number</label>
-        <input id="cPhone" required>
-        <label>Order source</label>
-        <select id="cSource">
-          <option value="walk_in">Walk-in</option>
-          <option value="phone">Phone</option>
-          <option value="whatsapp">WhatsApp</option>
-          <option value="app">App</option>
-        </select>
-        <label>Delivery address</label>
-        <input id="cAddress">
-        <h3>Menu</h3>
-        <div id="menuItems" class="grid"></div>
-        <label>Order notes</label>
-        <textarea id="cNotes"></textarea>
-        <button class="primary" type="submit">Create Order</button>
-        <div id="cashMessage"></div>
-      </form>
-    </div>
-
-    <div class="card">
-      <h2>Customer Orders</h2>
-      <button class="primary" onclick="loadCashOrders()">Refresh Orders</button>
-      <div id="cashOrders">Loading orders...</div>
-    </div>
-  `;
-
-  document.getElementById("menuItems").innerHTML = products.map(p => `
-    <div class="card">
-      <strong>${p.name}</strong>
-      <p>KSh ${Number(p.price).toLocaleString()}</p>
-      <label>Quantity</label>
-      <input type="number" min="0" max="1000" value="0"
-        id="quantity_${p.id}">
-    </div>
-  `).join("");
-
-  document.getElementById("cashOrderForm")
-    .addEventListener("submit", createCashOrder);
-
-  loadCashOrders();
-}
-
-async function createCashOrder(e) {
-  e.preventDefault();
-
-  const items = products.map(p => ({
-    product_id: p.id,
-    quantity: Number(
-      document.getElementById("quantity_" + p.id).value
-    )
-  })).filter(i => i.quantity > 0);
-
-  if (!items.length) {
-    cashPageMessage("Choose at least one product.", "error");
-    return;
-  }
-
-  if (items.some(i => !Number.isInteger(i.quantity) || i.quantity > 1000)) {
-    cashPageMessage("Enter valid whole-number quantities.", "error");
-    return;
-  }
-
-  const button = e.submitter;
-  button.disabled = true;
-  cashPageMessage("Creating order...");
-
-  const {data,error} = await db.rpc("create_staff_order", {
-    p_customer_name: document.getElementById("cName").value.trim(),
-    p_customer_phone: document.getElementById("cPhone").value.trim(),
-    p_delivery_address:
-      document.getElementById("cAddress").value.trim() || null,
-    p_order_source: document.getElementById("cSource").value,
-    p_notes: document.getElementById("cNotes").value.trim() || null,
-    p_items: items
-  });
-
-  button.disabled = false;
-
-  if (error) {
-    cashPageMessage(error.message, "error");
-    return;
-  }
-
-  document.getElementById("cashOrderForm").reset();
-  cashPageMessage("Order created successfully!", "success");
-  await loadCashOrders();
-}
-
-async function loadCashOrders() {
-  const box = document.getElementById("cashOrders");
-  if (!box) return;
-
-  box.innerHTML = "Loading orders...";
-
-  const {data:orders,error} = await db
-    .from("orders")
-    .select("*")
-    .order("created_at", {ascending:false})
-    .limit(100);
-
-  if (error) {
-    box.textContent = "Could not load orders: " + error.message;
-    return;
-  }
-
-  if (!orders.length) {
-    box.textContent = "No customer orders yet.";
-    return;
-  }
-
-  const ids = orders.map(o => o.id);
-
-  const [itemsResult,paymentsResult] = await Promise.all([
-    db.from("order_items").select("*").in("order_id",ids),
-    db.from("payments").select("*").in("order_id",ids)
-  ]);
-
-  if (itemsResult.error || paymentsResult.error) {
-    box.textContent = "Could not load order details.";
-    return;
-  }
-
-  const items = itemsResult.data || [];
-  const payments = paymentsResult.data || [];
-
-  box.innerHTML = orders.map(o => {
-    const oi = items.filter(i => i.order_id === o.id);
-    const op = payments.filter(p => p.order_id === o.id);
-    const paid = op.reduce((s,p) => s + Number(p.amount),0);
-    const balance = Math.max(0,Number(o.total)-paid);
-
-    return `
-      <div class="card">
-        <h3>Order #${o.order_number}</h3>
-        <strong>${o.customer_name}</strong>
-        <p>${o.customer_phone}</p>
-        <p><strong>Items</strong><br>
-          ${oi.map(i =>
-            `${i.product_name} × ${i.quantity} — KSh ${Number(i.line_total).toLocaleString()}`
-          ).join("<br>")}
-        </p>
-        <p>Order total: <strong>KSh ${Number(o.total).toLocaleString()}</strong></p>
-        <p>Paid: <strong>KSh ${paid.toLocaleString()}</strong></p>
-        <p>Balance: <strong>KSh ${balance.toLocaleString()}</strong></p>
-        <p>Payment: <strong>${o.payment_status.toUpperCase()}</strong></p>
-        <p>Progress: <strong>${o.fulfilment_status.replaceAll("_"," ").toUpperCase()}</strong></p>
-
-        <hr>
-        <h3>Record Payment</h3>
-        <label>Amount received (KSh)</label>
-        <input type="number" min="0.01" max="${balance}" step="0.01"
-          id="payAmount_${o.id}" ${balance <= 0 ? "disabled" : ""}>
-
-        <label>Payment method</label>
-        <select id="payMethod_${o.id}" ${balance <= 0 ? "disabled" : ""}
-          onchange="toggleCashReference('${o.id}')">
-          <option value="cash">Cash</option>
-          <option value="pochi">Pochi la Biashara</option>
-        </select>
-
-        <div id="referenceBox_${o.id}" class="hidden">
-          <label>Pochi transaction code</label>
-          <input id="reference_${o.id}">
-        </div>
-
-        <button class="primary"
-          onclick="saveCashPayment('${o.id}')"
-          ${balance <= 0 ? "disabled" : ""}>
-          Confirm Payment
-        </button>
-
-        <hr>
-        <h3>Update Progress</h3>
-        <select id="progress_${o.id}">
-          <option value="purchased">Purchased</option>
-          <option value="preparing">Preparing</option>
-          <option value="ready">Ready</option>
-          <option value="delivered">Delivered</option>
-          <option value="collected">Collected</option>
-        </select>
-        <button class="primary"
-          onclick="saveProgress('${o.id}')">
-          Update Progress
-        </button>
-        <div id="result_${o.id}"></div>
-      </div>
-    `;
-  }).join("");
-}
-
-function toggleCashReference(id) {
-  const method = document.getElementById("payMethod_" + id).value;
-  document.getElementById("referenceBox_" + id)
-    .classList.toggle("hidden", method !== "pochi");
-}
-
-async function saveCashPayment(id) {
-  const amount = Number(
-    document.getElementById("payAmount_" + id).value
-  );
-  const method = document.getElementById("payMethod_" + id).value;
-  const reference = document.getElementById("reference_" + id)?.value.trim() || null;
-
-  if (!Number.isFinite(amount) || amount <= 0) {
-    alert("Enter a valid payment amount.");
-    return;
-  }
-
-  if (method === "pochi" && !reference) {
-    alert("Enter the Pochi transaction code.");
-    return;
-  }
-
-  if (!confirm(
-    "Confirm receipt of KSh " + amount +
-    " by " + method.toUpperCase() +
-    "? Verify Pochi payments in your Pochi account first."
-  )) return;
-
-  const {error} = await db.rpc("confirm_order_payment", {
-    p_order_id: id,
-    p_amount: amount,
-    p_method: method,
-    p_reference: reference
-  });
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  alert("Payment recorded successfully.");
-  await loadCashOrders();
-}
-
-async function saveProgress(id) {
-  const status = document.getElementById("progress_" + id).value;
-
-  if (!confirm("Update order progress to " + status + "?")) return;
-
-  const {error} = await db.rpc("update_order_fulfilment", {
-    p_order_id: id,
-    p_new_status: status
-  });
-
-  if (error) {
-    alert(error.message);
-    return;
-  }
-
-  alert("Order progress updated.");
-  await loadCashOrders();
-      }
 </script>
 </body>
 </html>
-
-</body>
-</html>
-
