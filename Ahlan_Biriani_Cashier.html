@@ -1,1 +1,400 @@
+<section id="dashboard" class="hidden">
+  <div class="card">
+    <h2>Welcome, <span id="staffName">Cashier</span></h2>
+    <button class="yellow" onclick="logout()">Log out</button>
+  </div>
+
+  <div id="remainingSections"></div>
+</section>
+
+</main>
+
+<script>
+const SUPABASE_URL = "https://mgajtshrdqjcyfuzhewm.supabase.co";
+const SUPABASE_KEY = "sb_publishable_HimU4_kBmJIyLzrTUSWCLw_R5FGWZQM";
+
+const db = window.supabase.createClient(
+  SUPABASE_URL,
+  SUPABASE_KEY
+);
+
+let currentStaff = null;
+let products = [];
+
+function showMessage(id, text, type="notice") {
+  document.getElementById(id).innerHTML =
+    `<div class="notice ${type}">${text}</div>`;
+}
+
+document.getElementById("loginForm").addEventListener("submit", async function(e) {
+  e.preventDefault();
+
+  showMessage("loginMessage", "Signing in...");
+
+  const email = document.getElementById("email").value.trim();
+  const password = document.getElementById("password").value;
+
+  const {error} = await db.auth.signInWithPassword({
+    email: email,
+    password: password
+  });
+
+  if (error) {
+    showMessage("loginMessage", error.message, "error");
+    return;
+  }
+
+  await checkCashier();
+});
+
+async function checkCashier() {
+  const {data:{user}, error} = await db.auth.getUser();
+
+  if (error || !user) {
+    showLogin();
+    return;
+  }
+
+  const {data:profile, error:profileError} = await db
+    .from("staff_profiles")
+    .select("id,full_name,role,active")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (
+    profileError ||
+    !profile ||
+    profile.role !== "cashier" ||
+    !profile.active
+  ) {
+    await db.auth.signOut();
+    showLogin();
+    showMessage(
+      "loginMessage",
+      "This account is not an active Cashier account.",
+      "error"
+    );
+    return;
+  }
+
+  currentStaff = profile;
+
+  document.getElementById("staffName").textContent =
+    profile.full_name || "Cashier";
+
+  document.getElementById("loginBox").classList.add("hidden");
+  document.getElementById("dashboard").classList.remove("hidden");
+
+  await loadProducts();
+  showCashierPage();
+}
+
+function showLogin() {
+  document.getElementById("loginBox").classList.remove("hidden");
+  document.getElementById("dashboard").classList.add("hidden");
+}
+
+async function logout() {
+  await db.auth.signOut();
+  currentStaff = null;
+  showLogin();
+}
+
+db.auth.onAuthStateChange((event) => {
+  if (event === "SIGNED_OUT") {
+    currentStaff = null;
+    showLogin();
+  }
+});
+
+async function loadProducts() {
+  const {data,error} = await db
+    .from("products")
+    .select("id,name,price,available")
+    .eq("available", true)
+    .order("name");
+
+  if (error) {
+    alert("Could not load products: " + error.message);
+    return;
+  }
+
+  products = data || [];
+}
+
+checkCashier();
+
+function cashPageMessage(text, type="notice") {
+  const box = document.getElementById("cashMessage");
+  if (box) box.innerHTML = `<div class="notice ${type}">${text}</div>`;
+}
+
+function showCashierPage() {
+  document.getElementById("remainingSections").innerHTML = `
+    <div class="card">
+      <h2>Create Customer Order</h2>
+      <form id="cashOrderForm">
+        <label>Customer name</label>
+        <input id="cName" required>
+        <label>Phone number</label>
+        <input id="cPhone" required>
+        <label>Order source</label>
+        <select id="cSource">
+          <option value="walk_in">Walk-in</option>
+          <option value="phone">Phone</option>
+          <option value="whatsapp">WhatsApp</option>
+          <option value="app">App</option>
+        </select>
+        <label>Delivery address</label>
+        <input id="cAddress">
+        <h3>Menu</h3>
+        <div id="menuItems" class="grid"></div>
+        <label>Order notes</label>
+        <textarea id="cNotes"></textarea>
+        <button class="primary" type="submit">Create Order</button>
+        <div id="cashMessage"></div>
+      </form>
+    </div>
+
+    <div class="card">
+      <h2>Customer Orders</h2>
+      <button class="primary" onclick="loadCashOrders()">Refresh Orders</button>
+      <div id="cashOrders">Loading orders...</div>
+    </div>
+  `;
+
+  document.getElementById("menuItems").innerHTML = products.map(p => `
+    <div class="card">
+      <strong>${p.name}</strong>
+      <p>KSh ${Number(p.price).toLocaleString()}</p>
+      <label>Quantity</label>
+      <input type="number" min="0" max="1000" value="0"
+        id="quantity_${p.id}">
+    </div>
+  `).join("");
+
+  document.getElementById("cashOrderForm")
+    .addEventListener("submit", createCashOrder);
+
+  loadCashOrders();
+}
+
+async function createCashOrder(e) {
+  e.preventDefault();
+
+  const items = products.map(p => ({
+    product_id: p.id,
+    quantity: Number(
+      document.getElementById("quantity_" + p.id).value
+    )
+  })).filter(i => i.quantity > 0);
+
+  if (!items.length) {
+    cashPageMessage("Choose at least one product.", "error");
+    return;
+  }
+
+  if (items.some(i => !Number.isInteger(i.quantity) || i.quantity > 1000)) {
+    cashPageMessage("Enter valid whole-number quantities.", "error");
+    return;
+  }
+
+  const button = e.submitter;
+  button.disabled = true;
+  cashPageMessage("Creating order...");
+
+  const {data,error} = await db.rpc("create_staff_order", {
+    p_customer_name: document.getElementById("cName").value.trim(),
+    p_customer_phone: document.getElementById("cPhone").value.trim(),
+    p_delivery_address:
+      document.getElementById("cAddress").value.trim() || null,
+    p_order_source: document.getElementById("cSource").value,
+    p_notes: document.getElementById("cNotes").value.trim() || null,
+    p_items: items
+  });
+
+  button.disabled = false;
+
+  if (error) {
+    cashPageMessage(error.message, "error");
+    return;
+  }
+
+  document.getElementById("cashOrderForm").reset();
+  cashPageMessage("Order created successfully!", "success");
+  await loadCashOrders();
+}
+
+async function loadCashOrders() {
+  const box = document.getElementById("cashOrders");
+  if (!box) return;
+
+  box.innerHTML = "Loading orders...";
+
+  const {data:orders,error} = await db
+    .from("orders")
+    .select("*")
+    .order("created_at", {ascending:false})
+    .limit(100);
+
+  if (error) {
+    box.textContent = "Could not load orders: " + error.message;
+    return;
+  }
+
+  if (!orders.length) {
+    box.textContent = "No customer orders yet.";
+    return;
+  }
+
+  const ids = orders.map(o => o.id);
+
+  const [itemsResult,paymentsResult] = await Promise.all([
+    db.from("order_items").select("*").in("order_id",ids),
+    db.from("payments").select("*").in("order_id",ids)
+  ]);
+
+  if (itemsResult.error || paymentsResult.error) {
+    box.textContent = "Could not load order details.";
+    return;
+  }
+
+  const items = itemsResult.data || [];
+  const payments = paymentsResult.data || [];
+
+  box.innerHTML = orders.map(o => {
+    const oi = items.filter(i => i.order_id === o.id);
+    const op = payments.filter(p => p.order_id === o.id);
+    const paid = op.reduce((s,p) => s + Number(p.amount),0);
+    const balance = Math.max(0,Number(o.total)-paid);
+
+    return `
+      <div class="card">
+        <h3>Order #${o.order_number}</h3>
+        <strong>${o.customer_name}</strong>
+        <p>${o.customer_phone}</p>
+        <p><strong>Items</strong><br>
+          ${oi.map(i =>
+            `${i.product_name} × ${i.quantity} — KSh ${Number(i.line_total).toLocaleString()}`
+          ).join("<br>")}
+        </p>
+        <p>Order total: <strong>KSh ${Number(o.total).toLocaleString()}</strong></p>
+        <p>Paid: <strong>KSh ${paid.toLocaleString()}</strong></p>
+        <p>Balance: <strong>KSh ${balance.toLocaleString()}</strong></p>
+        <p>Payment: <strong>${o.payment_status.toUpperCase()}</strong></p>
+        <p>Progress: <strong>${o.fulfilment_status.replaceAll("_"," ").toUpperCase()}</strong></p>
+
+        <hr>
+        <h3>Record Payment</h3>
+        <label>Amount received (KSh)</label>
+        <input type="number" min="0.01" max="${balance}" step="0.01"
+          id="payAmount_${o.id}" ${balance <= 0 ? "disabled" : ""}>
+
+        <label>Payment method</label>
+        <select id="payMethod_${o.id}" ${balance <= 0 ? "disabled" : ""}
+          onchange="toggleCashReference('${o.id}')">
+          <option value="cash">Cash</option>
+          <option value="pochi">Pochi la Biashara</option>
+        </select>
+
+        <div id="referenceBox_${o.id}" class="hidden">
+          <label>Pochi transaction code</label>
+          <input id="reference_${o.id}">
+        </div>
+
+        <button class="primary"
+          onclick="saveCashPayment('${o.id}')"
+          ${balance <= 0 ? "disabled" : ""}>
+          Confirm Payment
+        </button>
+
+        <hr>
+        <h3>Update Progress</h3>
+        <select id="progress_${o.id}">
+          <option value="purchased">Purchased</option>
+          <option value="preparing">Preparing</option>
+          <option value="ready">Ready</option>
+          <option value="delivered">Delivered</option>
+          <option value="collected">Collected</option>
+        </select>
+        <button class="primary"
+          onclick="saveProgress('${o.id}')">
+          Update Progress
+        </button>
+        <div id="result_${o.id}"></div>
+      </div>
+    `;
+  }).join("");
+}
+
+function toggleCashReference(id) {
+  const method = document.getElementById("payMethod_" + id).value;
+  document.getElementById("referenceBox_" + id)
+    .classList.toggle("hidden", method !== "pochi");
+}
+
+async function saveCashPayment(id) {
+  const amount = Number(
+    document.getElementById("payAmount_" + id).value
+  );
+  const method = document.getElementById("payMethod_" + id).value;
+  const reference = document.getElementById("reference_" + id)?.value.trim() || null;
+
+  if (!Number.isFinite(amount) || amount <= 0) {
+    alert("Enter a valid payment amount.");
+    return;
+  }
+
+  if (method === "pochi" && !reference) {
+    alert("Enter the Pochi transaction code.");
+    return;
+  }
+
+  if (!confirm(
+    "Confirm receipt of KSh " + amount +
+    " by " + method.toUpperCase() +
+    "? Verify Pochi payments in your Pochi account first."
+  )) return;
+
+  const {error} = await db.rpc("confirm_order_payment", {
+    p_order_id: id,
+    p_amount: amount,
+    p_method: method,
+    p_reference: reference
+  });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert("Payment recorded successfully.");
+  await loadCashOrders();
+}
+
+async function saveProgress(id) {
+  const status = document.getElementById("progress_" + id).value;
+
+  if (!confirm("Update order progress to " + status + "?")) return;
+
+  const {error} = await db.rpc("update_order_fulfilment", {
+    p_order_id: id,
+    p_new_status: status
+  });
+
+  if (error) {
+    alert(error.message);
+    return;
+  }
+
+  alert("Order progress updated.");
+  await loadCashOrders();
+      }
+  
+</script>
+</body>
+</html>
+
+</body>
+</html>
 
