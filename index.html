@@ -1,1 +1,243 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#e60012">
+<title>Ahlan Biriani | Crave it, Have it</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<style>
+:root{--red:#e60012;--green:#c5d900;--yellow:#ffc400;--ink:#242424}
+*{box-sizing:border-box}
+body{margin:0;font-family:Arial,sans-serif;color:var(--ink);background:#fff}
+button,input,textarea{font:inherit}
+.top{background:var(--red);color:white;text-align:center;padding:10px;font-size:13px;font-weight:bold}
+header{padding:13px 5%;display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;background:white;z-index:5;border-bottom:1px solid #eee}
+.brand{display:flex;align-items:center;gap:10px}
+.brand img{width:65px;height:65px;object-fit:contain}
+.brand h1{font-size:21px;color:var(--red);margin:0}
+.brand p{margin:4px 0;font-size:13px;font-style:italic}
+.btn{border:0;border-radius:25px;padding:12px 19px;font-weight:bold;cursor:pointer}
+.green{background:var(--green);color:#222}
+.red{background:var(--red);color:white}
+.hero{text-align:center;padding:65px 18px;background:linear-gradient(135deg,#fff4cc,#fff,#f5f9d9)}
+.hero h2{font-size:clamp(34px,7vw,55px);color:var(--red);margin:0 0 12px}
+.hero p{max-width:580px;margin:0 auto 23px;line-height:1.7;color:#555}
+.section{max-width:1100px;margin:auto;padding:42px 17px}
+.heading{text-align:center;margin-bottom:25px}
+.heading h2{color:var(--red);font-size:30px;margin:0 0 8px}
+.heading p{color:#666;margin:0}
+.menu{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:17px}
+.card{border:1px solid #eee5d5;border-radius:17px;overflow:hidden;box-shadow:0 4px 15px #0000000c}
+.food{height:135px;display:grid;place-items:center;font-size:72px;background:linear-gradient(135deg,#fff0bd,#f3f8d4)}
+.details{padding:16px}
+.details h3{margin:0 0 7px}
+.details p{font-size:13px;color:#666;min-height:30px}
+.price{font-size:20px;color:var(--red);font-weight:bold;margin:12px 0}
+.qty{display:flex;align-items:center;gap:13px}
+.qty button{width:36px;height:36px;border:0;border-radius:50%;background:var(--green);font-size:20px;font-weight:bold}
+.qty span{font-weight:bold}
+.note{text-align:center;font-size:13px;color:#666;margin-top:20px}
+.layout{display:grid;grid-template-columns:1fr 1fr;gap:20px;align-items:start}
+.panel{padding:21px;border:1px solid #eee5d5;border-radius:17px;box-shadow:0 4px 15px #00000008}
+.panel h3{color:var(--red);margin-top:0}
+.basketrow{display:flex;justify-content:space-between;gap:10px;padding:12px 0;border-bottom:1px solid #eee;font-size:14px}
+.basketrow button{border:0;background:none;color:var(--red);font-weight:bold}
+.total{display:flex;justify-content:space-between;font-size:21px;font-weight:bold;margin-top:18px}
+.empty{color:#777;font-size:14px}
+.field{margin-bottom:14px}
+.field label{display:block;font-size:13px;font-weight:bold;margin-bottom:7px}
+.field input,.field textarea{width:100%;padding:13px;border:1px solid #ddd;border-radius:9px;outline:none}
+.field input:focus,.field textarea:focus{border-color:var(--red)}
+.field textarea{min-height:80px;resize:vertical}
+.submit{width:100%;padding:15px;border:0;border-radius:10px;background:var(--red);color:white;font-weight:bold;cursor:pointer}
+.submit:disabled{opacity:.6}
+.notice{background:#fff8dc;border-left:4px solid var(--yellow);padding:13px;margin-top:15px;border-radius:7px;font-size:13px;line-height:1.6}
+#message{font-size:14px;line-height:1.5;margin-top:12px}
+.info{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.info div{background:#fff9e8;padding:20px;border-radius:13px;text-align:center;line-height:1.6}
+.info strong{display:block;color:var(--red);margin-bottom:6px}
+footer{background:#222;color:white;text-align:center;padding:28px 12px;line-height:1.8}
+footer strong{color:var(--yellow)}
+.wa{position:fixed;bottom:17px;right:15px;background:#20b85a;color:white;text-decoration:none;padding:14px 18px;border-radius:30px;font-weight:bold;box-shadow:0 4px 12px #0003;z-index:8}
+@media(max-width:680px){.layout{grid-template-columns:1fr}.brand img{width:51px;height:51px}.brand h1{font-size:17px}header{padding:10px}.hero{padding:48px 15px}}
+</style>
+</head>
+<body>
+
+<div class="top">OPEN DAILY · 11:00 AM – 3:30 PM · DELIVERY WITHIN NAIROBI</div>
+
+<header>
+  <div class="brand">
+    <img src="ahlan-biriani-logo.png" alt="Ahlan Biriani Logo">
+    <div><h1>Ahlan Biriani</h1><p>Crave it, Have it</p></div>
+  </div>
+  <button class="btn green" onclick="document.getElementById('order').scrollIntoView({behavior:'smooth'})">Order Now</button>
+</header>
+
+<section class="hero">
+  <h2>Welcome to Ahlan Biriani</h2>
+  <p>Enjoy delicious, freshly prepared biriani. Choose your favourite, place your order and let us bring it to you.</p>
+  <button class="btn red" onclick="document.getElementById('menu').scrollIntoView({behavior:'smooth'})">Explore Our Menu</button>
+</section>
+
+<section class="section" id="menu">
+  <div class="heading"><h2>Our Menu</h2><p>Choose your favourites and add them to your basket</p></div>
+  <div class="menu" id="menuGrid"></div>
+  <p class="note">Biriani is served with salad and masala.</p>
+</section>
+
+<section class="section" id="order">
+  <div class="heading"><h2>Place Your Order</h2><p>Complete your details to submit your order</p></div>
+  <div class="layout">
+    <div class="panel">
+      <h3>Your Basket</h3>
+      <div id="basketItems"><p class="empty">Your basket is empty.</p></div>
+      <div class="total"><span>Total</span><span id="basketTotal">KSh 0</span></div>
+      <div class="notice"><strong>Payment:</strong> Pochi la Biashara: <strong>0712222216</strong>. Our cashier will confirm your payment. Orders are released after full payment.</div>
+    </div>
+    <div class="panel">
+      <h3>Customer Details</h3>
+      <form id="orderForm">
+        <div class="field"><label for="customerName">Full Name *</label><input id="customerName" required maxlength="100" placeholder="Your full name"></div>
+        <div class="field"><label for="customerPhone">Phone Number *</label><input id="customerPhone" type="tel" required maxlength="25" placeholder="e.g. 0712345678"></div>
+        <div class="field"><label for="deliveryAddress">Delivery Address *</label><textarea id="deliveryAddress" required maxlength="500" placeholder="Area, estate, building and delivery details"></textarea></div>
+        <div class="field"><label for="orderNotes">Additional Instructions</label><textarea id="orderNotes" maxlength="500" placeholder="Optional instructions"></textarea></div>
+        <button class="submit" id="submitButton" type="submit">Submit Order</button>
+        <div id="message" role="status"></div>
+      </form>
+    </div>
+  </div>
+</section>
+
+<section class="section">
+  <div class="heading"><h2>Contact & Information</h2><p>We look forward to serving you</p></div>
+  <div class="info">
+    <div><strong>Call or WhatsApp</strong>0733676333<br>0712222216</div>
+    <div><strong>Opening Hours</strong>Monday – Sunday<br>11:00 AM – 3:30 PM</div>
+    <div><strong>Delivery</strong>Within Nairobi</div>
+    <div><strong>Payment</strong>Pochi la Biashara<br>0712222216</div>
+  </div>
+</section>
+
+<footer><strong>Ahlan Biriani</strong><br>Crave it, Have it<br>0733676333 / 0712222216<br>© <span id="year"></span> Ahlan Biriani</footer>
+
+<a class="wa" href="https://wa.me/254733676333" target="_blank" rel="noopener">WhatsApp Us</a>
+
+<script>
+const SUPABASE_URL = "https://mgajtshrdqjcyfuzhewm.supabase.co";
+const SUPABASE_ANON_KEY = "sb_publishable_HimU4_kBmJIyLzrTUSWCLw_R5FGWZQM";
+const db = window.supabase.createClient(SUPABASE_URL,SUPABASE_ANON_KEY);
+
+const products = [
+{id:"aa6c4e27-57a6-4e34-baf3-4d2241b32bf4",name:"Beef Biriani",price:550,emoji:"🍛",description:"Beef biriani with salad and masala."},
+{id:"eca80a6d-a52a-40ad-bc98-9d740a05723a",name:"Chicken Biriani",price:550,emoji:"🍗",description:"Chicken biriani with salad and masala."},
+{id:"67df52ac-9f94-479c-a423-82740f4d145b",name:"Mutton Biriani",price:550,emoji:"🍖",description:"Mutton biriani with salad and masala."},
+{id:"741f60c2-68ee-44e1-850b-7533c3093525",name:"Tuna Biriani",price:600,emoji:"🐟",description:"Tuna biriani with salad and masala."},
+{id:"19eaad79-6c7f-455e-9c64-fc55e80c1b1e",name:"Soda",price:60,emoji:"🥤",description:"A refreshing cold drink."},
+{id:"16f46cca-4110-47f1-bb0e-01ebd1c6f1ce",name:"Water",price:60,emoji:"💧",description:"Bottled drinking water."}
+];
+const basket={};
+const money=n=>"KSh "+Number(n).toLocaleString("en-KE");
+
+function renderMenu(){
+ document.getElementById("menuGrid").innerHTML=products.map(p=>`
+ <article class="card">
+ <div class="food">${p.emoji}</div>
+ <div class="details"><h3>${p.name}</h3><p>${p.description}</p>
+ <div class="price">${money(p.price)}</div>
+ <div class="qty">
+ <button type="button" onclick="changeQty('${p.id}',-1)">−</button>
+ <span id="qty-${p.id}">0</span>
+ <button type="button" onclick="changeQty('${p.id}',1)">+</button>
+ </div></div></article>`).join("");
+}
+function getItems(){
+ return products.filter(p=>basket[p.id]>0).map(p=>({...p,quantity:basket[p.id]}));
+}
+function changeQty(id,amount){
+ basket[id]=Math.max(0,(basket[id]||0)+amount);
+ if(!basket[id])delete basket[id];
+ document.getElementById("qty-"+id).textContent=basket[id]||0;
+ renderBasket();
+}
+function renderBasket(){
+ const items=getItems();
+ const total=items.reduce((s,p)=>s+p.price*p.quantity,0);
+ document.getElementById("basketItems").innerHTML=items.length?items.map(p=>`
+ <div class="basketrow"><span>${p.name} × ${p.quantity}<br><strong>${money(p.price*p.quantity)}</strong></span>
+ <button type="button" onclick="changeQty('${p.id}',-${p.quantity})">Remove</button></div>`).join(""):'<p class="empty">Your basket is empty.</p>';
+ document.getElementById("basketTotal").textContent=money(total);
+}
+function clearBasket(){
+ Object.keys(basket).forEach(k=>delete basket[k]);
+ products.forEach(p=>document.getElementById("qty-"+p.id).textContent="0");
+ renderBasket();
+}
+
+document.getElementById("orderForm").addEventListener("submit",async e=>{
+ e.preventDefault();
+ const msg=document.getElementById("message");
+ const btn=document.getElementById("submitButton");
+ const items=getItems();
+ msg.textContent="";
+ msg.style.color="#b00020";
+
+ if(!items.length){msg.textContent="Please add items to your basket.";return;}
+
+ const name=document.getElementById("customerName").value.trim();
+ const phone=document.getElementById("customerPhone").value.trim();
+ const address=document.getElementById("deliveryAddress").value.trim();
+ const notes=document.getElementById("orderNotes").value.trim();
+ const total=items.reduce((s,p)=>s+p.price*p.quantity,0);
+
+ btn.disabled=true;
+ btn.textContent="Submitting order...";
+
+ try{
+  const {data,error}=await db.rpc("create_customer_order",{
+   p_customer_name:name,
+   p_customer_phone:phone,
+   p_delivery_address:address,
+   p_notes:notes||null,
+   p_items:items.map(p=>({product_id:p.id,quantity:p.quantity}))
+  });
+  if(error)throw error;
+  const result=Array.isArray(data)?data[0]:data;
+  if(!result||!result.order_number)throw new Error("Order number was not returned. Please contact us before trying again.");
+
+  const lines=[
+   "Hello Ahlan Biriani!",
+   "I have placed an order through your website.",
+   "Order number: "+result.order_number,
+   "Customer: "+name,
+   "Phone: "+phone,
+   "Delivery address: "+address,
+   "",
+   "ORDER:"
+  ];
+  items.forEach(p=>lines.push(p.name+" x "+p.quantity+" = "+money(p.price*p.quantity)));
+  lines.push("","Total: "+money(total),"Notes: "+(notes||"None"),"Please confirm my order.");
+
+  msg.style.color="green";
+  msg.textContent="Order saved successfully! Your order number is "+result.order_number+". Opening WhatsApp...";
+  clearBasket();
+  document.getElementById("orderForm").reset();
+  window.open("https://wa.me/254733676333?text="+encodeURIComponent(lines.join("\n")),"_blank");
+ }catch(err){
+  console.error(err);
+  msg.textContent="We could not submit your order. Please try again or call 0733676333. "+(err.message||"");
+ }finally{
+  btn.disabled=false;
+  btn.textContent="Submit Order";
+ }
+});
+
+document.getElementById("year").textContent=new Date().getFullYear();
+renderMenu();
+renderBasket();
+</script>
+</body>
+  </html>
+
