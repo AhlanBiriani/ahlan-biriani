@@ -3,163 +3,297 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="theme-color" content="#173d2a">
-<title>Ahlan Biriani — Admin Dashboard</title>
+<title>Ahlan Biriani — Staff Dashboard</title>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
 <style>
-:root{--green:#173d2a;--green2:#245b3d;--lime:#d8ed55;--cream:#fffdf4;--ink:#1c261f;--muted:#6d786f;--line:#e7ebdf;--red:#b42318;--amber:#9a6700;--shadow:0 12px 35px rgba(22,54,35,.08)}
-*{box-sizing:border-box}body{margin:0;background:#f5f7f1;color:var(--ink);font:15px/1.5 Inter,system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
-button,input{font:inherit}button{cursor:pointer;border:0;border-radius:12px;padding:11px 16px;font-weight:700}
-.top{background:var(--green);color:white;padding:18px 22px;display:flex;align-items:center;justify-content:space-between;gap:16px;box-shadow:var(--shadow)}
-.brand{display:flex;align-items:center;gap:12px}.mark{height:42px;width:42px;border-radius:14px;background:var(--lime);color:var(--green);display:grid;place-items:center;font-weight:900;font-size:20px}.brand h1{font-size:18px;margin:0}.brand small{color:#d9e6d8}
-.top-actions{display:flex;align-items:center;gap:10px}.top-actions span{font-size:13px;color:#e1eadf}.ghost{background:#ffffff18;color:white;border:1px solid #ffffff45}
-.wrap{max-width:1200px;margin:28px auto;padding:0 18px}.login-card,.panel,.metric{background:white;border:1px solid var(--line);border-radius:18px;box-shadow:var(--shadow)}
-.login-card{max-width:430px;margin:8vh auto;padding:28px}.login-card h2{margin:0 0 6px;font-size:25px;color:var(--green)}.muted{color:var(--muted)}label{display:block;font-weight:700;font-size:13px;margin:16px 0 6px}input{width:100%;padding:13px 14px;border:1px solid #dce3d9;border-radius:11px;background:#fff;outline:none}input:focus{border-color:var(--green2);box-shadow:0 0 0 3px #245b3d18}.primary{background:var(--green);color:white}.primary:hover{background:var(--green2)}.notice{margin-top:14px;padding:11px 13px;border-radius:10px;background:#fff6df;color:#765500;font-size:13px}.error{color:var(--red);font-size:13px;margin-top:12px;white-space:pre-wrap}
-.heading{display:flex;justify-content:space-between;align-items:flex-end;gap:14px;margin-bottom:20px}.heading h2{margin:0;color:var(--green);font-size:27px}.heading p{margin:4px 0 0;color:var(--muted)}.filters{display:flex;gap:8px;flex-wrap:wrap}.filters button{background:white;border:1px solid var(--line);color:var(--green);padding:9px 13px}.filters button.active{background:var(--green);color:white;border-color:var(--green)}
-.metrics{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:14px;margin:18px 0}.metric{padding:18px}.metric .label{font-size:13px;color:var(--muted);font-weight:700}.metric .value{font-size:27px;font-weight:850;color:var(--green);margin-top:7px;letter-spacing:-.5px}.metric .hint{font-size:12px;color:var(--muted);margin-top:3px}
-.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px}.panel{padding:18px;margin-bottom:16px;min-width:0}.panel-head{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px}.panel h3{margin:0;color:var(--green);font-size:17px}.pill{display:inline-flex;padding:4px 9px;border-radius:30px;font-size:11px;font-weight:800}.paid{background:#e5f6e9;color:#176b32}.unpaid{background:#fff0ed;color:#a12a20}.partial{background:#fff5d9;color:#8b6100}.table-wrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:540px}th,td{text-align:left;padding:11px 9px;border-bottom:1px solid var(--line);font-size:13px;vertical-align:middle}th{font-size:11px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted)}td strong{color:#24372a}.empty{padding:24px;text-align:center;color:var(--muted);font-size:13px}.statusline{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--muted)}.dot{width:8px;height:8px;border-radius:50%;background:#2b9b55}.refresh{background:#edf4e9;color:var(--green)}.foot{text-align:center;color:var(--muted);font-size:12px;padding:20px}
-@media(max-width:850px){.metrics{grid-template-columns:repeat(2,minmax(0,1fr))}.grid2{grid-template-columns:1fr}.heading{align-items:flex-start;flex-direction:column}}
-@media(max-width:480px){.top{padding:14px}.top-actions span{display:none}.wrap{margin:20px auto;padding:0 12px}.metric{padding:14px}.metric .value{font-size:23px}.heading h2{font-size:23px}}
+:root{--red:#e60012;--green:#c5d900;--gold:#ffc400;--ink:#20231d;--muted:#70766d;--paper:#fffdf4;--line:#e8e5d9;--white:#fff;--ok:#e8f5df;--bad:#ffe6e6;--shadow:0 8px 28px #2221}
+*{box-sizing:border-box}body{margin:0;background:#f5f3e9;color:var(--ink);font:15px/1.45 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}
+header{background:var(--paper);border-bottom:4px solid var(--gold);padding:14px 18px;display:flex;align-items:center;gap:14px;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;align-items:center;gap:12px}.brand img{width:58px;height:58px;object-fit:contain}.brand h1{font-size:21px;margin:0;color:#25271e}.brand p{margin:2px 0 0;color:var(--muted);font-size:13px}
+.wrap{max-width:1200px;margin:22px auto;padding:0 14px}.panel{background:var(--white);border:1px solid var(--line);border-radius:16px;padding:18px;margin-bottom:16px;box-shadow:var(--shadow)}
+h2{font-size:19px;margin:0 0 14px}h3{font-size:16px;margin:0 0 10px}.muted{color:var(--muted)}.small{font-size:12px;color:var(--muted)}
+input,select,button{font:inherit;border-radius:10px;padding:11px 12px;border:1px solid #d8d8cf;background:white;max-width:100%}
+input,select{width:100%}button{cursor:pointer;font-weight:650;border:0;background:var(--red);color:white}button.secondary{background:#273b2b}button.gold{background:var(--gold);color:#262619}button.light{background:#f0f0e9;color:#24271f;border:1px solid var(--line)}button:disabled{opacity:.55;cursor:not-allowed}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}.row>*{flex:1}.row .fit{flex:0 0 auto}
+.login{max-width:430px;margin:7vh auto}.login img{display:block;width:100px;height:100px;object-fit:contain;margin:0 auto 10px}.login h2{text-align:center}.field{margin:12px 0}.field label{display:block;font-weight:650;margin-bottom:5px}
+nav{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:15px}nav button{background:#e9e9df;color:#303329}nav button.active{background:var(--red);color:white}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:10px;margin:12px 0}.stat{background:#fffdf4;border:1px solid var(--line);border-radius:12px;padding:13px}.stat strong{display:block;font-size:22px;margin-top:4px}.stat span{font-size:12px;color:var(--muted)}
+.tablewrap{overflow:auto}table{width:100%;border-collapse:collapse;min-width:720px}th,td{text-align:left;padding:10px 9px;border-bottom:1px solid var(--line);vertical-align:middle}th{font-size:12px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);background:#faf9f3;position:sticky;top:0}tr.paid{background:#f2faed}tr.unpaid{background:#fff0ee}tr.partial{background:#fff9e6}
+.pill{display:inline-block;padding:4px 8px;border-radius:99px;font-size:12px;font-weight:700;background:#eee}.pill.paid{background:#dff2d7;color:#245b22}.pill.unpaid{background:#ffe0df;color:#a11d1d}.pill.partial{background:#fff0c4;color:#745300}
+.hidden{display:none!important}.notice{padding:11px 13px;border-radius:10px;background:#fff5d5;margin:10px 0}.error{background:#ffe5e5;color:#8b1010}.success{background:#e7f5df;color:#245b22}.actions{display:flex;gap:6px;flex-wrap:wrap}.actions button{padding:8px 10px;font-size:13px}.right{margin-left:auto}.section{display:none}.section.show{display:block}.modalback{position:fixed;inset:0;background:#0008;display:grid;place-items:center;padding:15px;z-index:9}.modal{background:white;border-radius:16px;padding:20px;width:min(480px,100%);max-height:90vh;overflow:auto}.modal h2{margin-bottom:4px}
+@media(max-width:600px){header{padding:12px}.brand img{width:48px;height:48px}.brand h1{font-size:18px}.panel{padding:14px}.wrap{margin:14px auto}.row.mobile-col{display:block}.row.mobile-col>*{width:100%;margin:5px 0}}
 </style>
 </head>
 <body>
-<header class="top">
- <div class="brand"><div class="mark">A</div><div><h1>Ahlan Biriani</h1><small>Crave it, have it · Admin</small></div></div>
- <div class="top-actions"><span id="signedInAs"></span><button id="signOutBtn" class="ghost" hidden>Sign out</button></div>
+<header>
+ <div class="brand"><img src="ahlan-biriani-logo.png" alt="Ahlan Biriani logo" onerror="this.style.display='none'"><div><h1>Ahlan Biriani</h1><p>Crave it, have it · Staff dashboard</p></div></div>
+ <div class="row fit" style="gap:8px"><span id="staffLabel" class="muted"></span><button id="logoutBtn" class="secondary hidden">Log out</button></div>
 </header>
 <main class="wrap">
- <section id="loginView" class="login-card">
-  <h2>Admin sign in</h2><p class="muted">Sign in using your authorised Ahlan Biriani staff account.</p>
+ <section id="loginPanel" class="panel login">
+  <img src="ahlan-biriani-logo.png" alt="Ahlan Biriani logo" onerror="this.style.display='none'">
+  <h2>Staff Login</h2><p class="muted" style="text-align:center">Sign in with your staff account</p>
   <form id="loginForm">
-   <label for="email">Email address</label><input id="email" type="email" autocomplete="username" required>
-   <label for="password">Password</label><input id="password" type="password" autocomplete="current-password" required>
-   <button class="primary" style="width:100%;margin-top:20px" type="submit">Sign in</button>
-  </form>
-  <div id="loginError" class="error" role="alert"></div>
-  <div class="notice">Access is restricted by your Supabase staff role. Cashier accounts cannot open this financial dashboard.</div>
+   <div class="field"><label>Email</label><input id="email" type="email" autocomplete="username" required></div>
+   <div class="field"><label>Password</label><input id="password" type="password" autocomplete="current-password" required></div>
+   <button style="width:100%" type="submit">Sign in</button>
+  </form><div id="loginMessage" class="notice hidden"></div>
  </section>
 
- <section id="dashboardView" hidden>
-  <div class="heading">
-   <div><h2>Financial overview</h2><p>Track sales, payments and outstanding balances.</p></div>
-   <div class="filters" aria-label="Report period">
-    <button data-period="today">Today</button><button data-period="week">This week</button><button data-period="month" class="active">This month</button><button data-period="all">All time</button>
-   </div>
-  </div>
-  <div class="statusline"><span class="dot"></span><span id="lastUpdated">Connected</span><button id="refreshBtn" class="refresh">Refresh data</button></div>
-  <section class="metrics">
-   <article class="metric"><div class="label">Total orders</div><div class="value" id="totalOrders">—</div><div class="hint">Non-cancelled orders</div></article>
-   <article class="metric"><div class="label">Order value</div><div class="value" id="orderValue">—</div><div class="hint">Value of orders placed</div></article>
-   <article class="metric"><div class="label">Money received</div><div class="value" id="moneyReceived">—</div><div class="hint">Confirmed payments only</div></article>
-   <article class="metric"><div class="label">Outstanding</div><div class="value" id="outstanding">—</div><div class="hint">Balance still to collect</div></article>
+ <section id="appPanel" class="hidden">
+  <div id="topMessage" class="notice hidden"></div>
+  <nav id="nav">
+   <button data-tab="current" class="active">Current Orders</button>
+   <button data-tab="unpaid">Unpaid Orders</button>
+   <button data-tab="payments">Receive Payment</button>
+   <button data-tab="closing">Daily Closing</button>
+   <button data-tab="finance" class="admin-only">Financial Overview</button>
+   <button data-tab="history" class="admin-only">Closing History</button>
+  </nav>
+
+  <section id="tab-current" class="section show panel">
+   <div class="row mobile-col"><div><h2>Today's Orders</h2><p class="muted small">Orders placed today in Kenya time.</p></div><button class="fit light" id="refreshCurrent">Refresh</button></div>
+   <div id="currentStats" class="cards"></div><div class="tablewrap"><table><thead><tr><th>Order</th><th>Time</th><th>Customer</th><th>Phone</th><th>Total</th><th>Paid</th><th>Balance</th><th>Payment</th><th>Progress</th></tr></thead><tbody id="currentBody"></tbody></table></div>
   </section>
-  <section class="metrics">
-   <article class="metric"><div class="label">Fully paid orders</div><div class="value" id="paidOrders">—</div></article>
-   <article class="metric"><div class="label">Partially paid orders</div><div class="value" id="partialOrders">—</div></article>
-   <article class="metric"><div class="label">Unpaid orders</div><div class="value" id="unpaidOrders">—</div></article>
-   <article class="metric"><div class="label">Unpaid order value</div><div class="value" id="unpaidValue">—</div><div class="hint">Includes remaining balances</div></article>
+
+  <section id="tab-unpaid" class="section panel">
+   <div class="row mobile-col"><div><h2>Unpaid Follow-up</h2><p class="muted small">All unpaid and partly paid orders, including earlier dates.</p></div><button class="fit light" id="refreshUnpaid">Refresh</button></div>
+   <div id="unpaidStats" class="cards"></div><div class="tablewrap"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Phone</th><th>Total</th><th>Paid</th><th>Balance</th><th>Status</th></tr></thead><tbody id="unpaidBody"></tbody></table></div>
   </section>
-  <section class="grid2">
-   <article class="panel"><div class="panel-head"><h3>Paid orders</h3><span class="pill paid">PAID</span></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Date</th></tr></thead><tbody id="paidRows"></tbody></table></div><div id="paidEmpty" class="empty" hidden>No paid orders in this period.</div></article>
-   <article class="panel"><div class="panel-head"><h3>Unpaid / partial orders</h3><span class="pill unpaid">PAYMENT DUE</span></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Total</th><th>Payment</th></tr></thead><tbody id="dueRows"></tbody></table></div><div id="dueEmpty" class="empty" hidden>No outstanding orders in this period.</div></article>
+
+  <section id="tab-payments" class="section panel">
+   <div class="row mobile-col"><div><h2>Receive Payment</h2><p class="muted small">Select an unpaid order to record a payment.</p></div><button class="fit light" id="refreshPayments">Refresh</button></div>
+   <div class="tablewrap"><table><thead><tr><th>Order</th><th>Date</th><th>Customer</th><th>Phone</th><th>Total</th><th>Paid</th><th>Balance</th><th>Action</th></tr></thead><tbody id="paymentBody"></tbody></table></div>
   </section>
-  <section class="panel"><div class="panel-head"><h3>Recent orders</h3><span class="muted" style="font-size:12px">Latest 30</span></div><div class="table-wrap"><table><thead><tr><th>Order</th><th>Customer</th><th>Phone</th><th>Total</th><th>Payment</th><th>Fulfilment</th><th>Date</th></tr></thead><tbody id="recentRows"></tbody></table></div><div id="recentEmpty" class="empty" hidden>No orders have been recorded yet.</div></section>
-  <div id="dataError" class="error" role="alert"></div>
+
+  <section id="tab-closing" class="section panel">
+   <h2>Daily Closing</h2>
+   <p class="muted">Close today's collections even when some orders remain unpaid. Outstanding balances are recorded separately and orders are not deleted or marked paid.</p>
+   <div id="closingState" class="notice hidden"></div>
+   <div class="cards" id="closingPreview"></div>
+   <div class="row mobile-col"><button id="closeDayBtn">Close Today's Sales</button><button id="refreshClosing" class="light">Refresh</button></div>
+   <p class="small">After closing, the system blocks new payments until Admin reopens the day.</p>
+   <h3 style="margin-top:20px">My Recent Closings</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Cash</th><th>Pochi</th><th>Total Collected</th><th>Unpaid Orders</th><th>Outstanding</th><th>Closed At</th></tr></thead><tbody id="myClosingsBody"></tbody></table></div>
+  </section>
+
+  <section id="tab-finance" class="section panel">
+   <div class="row mobile-col"><div><h2>Financial Overview</h2><p class="muted small">Admin-only financial report.</p></div><button class="fit light" id="refreshFinance">Refresh report</button></div>
+   <div id="financeStats" class="cards"></div>
+   <h3>Sales — Last 30 Days</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Orders</th><th>Order Value</th><th>Money Received</th></tr></thead><tbody id="dailySalesBody"></tbody></table></div>
+   <h3 style="margin-top:20px">Sales — Last 12 Weeks</h3><div class="tablewrap"><table><thead><tr><th>Week</th><th>Orders</th><th>Order Value</th><th>Money Received</th></tr></thead><tbody id="weeklySalesBody"></tbody></table></div>
+   <h3 style="margin-top:20px">Sales — Last 12 Months</h3><div class="tablewrap"><table><thead><tr><th>Month</th><th>Orders</th><th>Order Value</th><th>Money Received</th></tr></thead><tbody id="monthlySalesBody"></tbody></table></div>
+  </section>
+
+  <section id="tab-history" class="section panel">
+   <div class="row mobile-col"><div><h2>Daily Closing History</h2><p class="muted small">Admin can review archived closings and reopen a date.</p></div><button class="fit light" id="refreshHistory">Refresh</button></div>
+   <div class="tablewrap"><table><thead><tr><th>Date</th><th>Cash</th><th>Pochi</th><th>Total</th><th>Outstanding</th><th>Originally Closed</th><th>Reopened At</th></tr></thead><tbody id="historyBody"></tbody></table></div>
+   <h3 style="margin-top:20px">Currently Closed Days</h3><div class="tablewrap"><table><thead><tr><th>Date</th><th>Collected</th><th>Outstanding</th><th>Closed At</th><th>Action</th></tr></thead><tbody id="activeClosingsBody"></tbody></table></div>
+  </section>
  </section>
- <div class="foot">Ahlan Biriani · Private staff area</div>
 </main>
-<script type="module">
-import { createClient } from 'https://esm.sh/@supabase/supabase-js@2.119.2';
 
-const SUPABASE_URL = 'https://mgajtshrdqjcyfuzhewm.supabase.co';
-const SUPABASE_PUBLISHABLE_KEY = 'sb_publishable_HimU4_kBmJIyLzrTUSWCLw_R5FGWZQM';
-const supabase = createClient(SUPABASE_URL, SUPABASE_PUBLISHABLE_KEY);
+<div id="paymentModal" class="modalback hidden">
+ <div class="modal">
+  <div class="row"><h2>Record Payment</h2><button class="light fit" id="paymentModalClose" type="button">Close</button></div>
+  <div id="paymentOrderInfo" class="notice"></div>
+  <form id="paymentForm">
+   <div class="field"><label>Amount received (KSh)</label><input id="payAmount" type="number" min="1" step="0.01" required></div>
+   <div class="field"><label>Payment method</label><select id="payMethod" required><option value="cash">Cash</option><option value="pochi">Pochi</option></select></div>
+   <div class="field" id="referenceField"><label>Pochi transaction code</label><input id="payReference" type="text" placeholder="Enter transaction code"></div>
+   <button id="confirmPaymentBtn" style="width:100%" type="submit">Confirm Payment</button>
+  </form><div id="paymentMessage" class="notice hidden"></div>
+ </div>
+</div>
+<script>
+(() => {
+ const SUPABASE_URL = 'https://mgajtshrdqjcyfuzhewm.supabase.co';
+ const SUPABASE_KEY = 'sb_publishable_HimU4_kBmJIyLzrTUSWCLw_R5FGWZQM';
+ const db = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY);
+ const $ = id => document.getElementById(id);
+ let currentUser = null, staff = null, allOrders = [], allPayments = [], selectedOrder = null;
+ const money = n => 'KSh ' + Number(n || 0).toLocaleString('en-KE',{minimumFractionDigits:2,maximumFractionDigits:2});
+ const fmtDate = v => v ? new Date(v).toLocaleDateString('en-KE',{day:'2-digit',month:'short',year:'numeric',timeZone:'Africa/Nairobi'}) : '—';
+ const fmtTime = v => v ? new Date(v).toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit',timeZone:'Africa/Nairobi'}) : '—';
+ const esc = s => String(s ?? '').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const show = (el, yes=true) => el.classList.toggle('hidden',!yes);
+ const msg = (el,text,type='') => {el.textContent=text;el.className='notice '+type;show(el,true)};
+ const clearMsg = el => show(el,false);
+ const isToday = value => {
+   const d = new Date(value), now = new Date();
+   return d.toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'}) === now.toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
+ };
+ const statusClass = s => s === 'paid' ? 'paid' : s === 'partial' ? 'partial' : 'unpaid';
+ const orderPaid = order => allPayments.filter(p=>p.order_id===order.id).reduce((a,p)=>a+Number(p.amount||0),0);
+ const balance = order => Math.max(0,Number(order.total||0)-orderPaid(order));
+ const paymentStatus = order => balance(order) <= 0.009 ? 'paid' : orderPaid(order)>0 ? 'partial' : 'unpaid';
+ const activeOrder = o => o.fulfilment_status !== 'cancelled';
+ const orderLabel = o => o.order_number ? '#'+o.order_number : o.id.slice(0,8);
+ const card = (label,value) => `<div class="stat"><span>${esc(label)}</span><strong>${value}</strong></div>`;
+ const tableEmpty = cols => `<tr><td colspan="${cols}" class="muted">No records found.</td></tr>`;
 
-const $ = (id) => document.getElementById(id);
-const loginView = $('loginView'), dashboardView = $('dashboardView');
-let currentPeriod = 'month';
-let allOrders = [];
-
-function money(value){return new Intl.NumberFormat('en-KE',{style:'currency',currency:'KES',maximumFractionDigits:0}).format(Number(value||0));}
-function safe(value){return String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-function dateText(value){if(!value)return '—';return new Date(value).toLocaleDateString('en-KE',{day:'2-digit',month:'short',year:'numeric'});}
-function showError(id,message){$(id).textContent=message||'';}
-function setSignedIn(user){$('signedInAs').textContent=user?.email||'';$('signOutBtn').hidden=!user;}
-
-async function requireAdmin(user){
- const {data:profile,error}=await supabase.from('staff_profiles').select('full_name,role,active').eq('id',user.id).maybeSingle();
- if(error) throw new Error('Could not verify staff access: '+error.message);
- if(!profile || profile.active!==true || profile.role!=='admin') throw new Error('This account is not an active Admin account. Cashier accounts cannot access financial reports.');
- return profile;
-}
-async function loadDashboard(){
- showError('dataError','');
- $('lastUpdated').textContent='Loading…';
- const {data:report,error:reportError}=await supabase.rpc('admin_financial_report');
- if(reportError) throw new Error('Financial report could not load: '+reportError.message);
- const summary=report?.summary||{};
- const periodData=report?.periods?.[currentPeriod]||report?.[currentPeriod]||summary;
- const s=(key, fallback=0)=>periodData?.[key] ?? summary?.[key] ?? fallback;
- $('totalOrders').textContent=Number(s('total_orders')).toLocaleString('en-KE');
- $('orderValue').textContent=money(s('total_order_value',s('total_sales')));
- $('moneyReceived').textContent=money(s('money_received'));
- $('outstanding').textContent=money(s('outstanding_balance'));
- $('paidOrders').textContent=Number(s('fully_paid_orders',s('paid_orders'))).toLocaleString('en-KE');
- $('partialOrders').textContent=Number(s('partially_paid_orders',s('partial_orders'))).toLocaleString('en-KE');
- $('unpaidOrders').textContent=Number(s('unpaid_orders')).toLocaleString('en-KE');
- $('unpaidValue').textContent=money(s('unpaid_value',s('outstanding_balance')));
-
- const {data:orders,error:ordersError}=await supabase.from('orders')
-  .select('id,order_number,customer_name,customer_phone,total,payment_status,fulfilment_status,created_at')
-  .order('created_at',{ascending:false}).limit(100);
- if(ordersError) throw new Error('Orders could not load: '+ordersError.message);
- allOrders=orders||[];
- renderOrders();
- $('lastUpdated').textContent='Updated '+new Date().toLocaleTimeString('en-KE',{hour:'2-digit',minute:'2-digit'});
-}
-function periodFilter(order){
- const d=new Date(order.created_at), now=new Date();
- if(currentPeriod==='all') return true;
- if(currentPeriod==='today') return d.toDateString()===now.toDateString();
- if(currentPeriod==='week'){const start=new Date(now);start.setDate(now.getDate()-((now.getDay()+6)%7));start.setHours(0,0,0,0);return d>=start;}
- return d.getMonth()===now.getMonth()&&d.getFullYear()===now.getFullYear();
-}
-function renderOrders(){
- const rows=allOrders.filter(periodFilter).filter(o=>o.fulfilment_status!=='cancelled');
- const paid=rows.filter(o=>o.payment_status==='paid');
- const due=rows.filter(o=>o.payment_status!=='paid');
- const recent=allOrders.slice(0,30);
- $('paidRows').innerHTML=paid.slice(0,20).map(o=>`<tr><td><strong>#${safe(o.order_number)}</strong></td><td>${safe(o.customer_name)}</td><td>${money(o.total)}</td><td>${dateText(o.created_at)}</td></tr>`).join('');
- $('dueRows').innerHTML=due.slice(0,20).map(o=>`<tr><td><strong>#${safe(o.order_number)}</strong></td><td>${safe(o.customer_name)}</td><td>${money(o.total)}</td><td><span class="pill ${o.payment_status==='partial'?'partial':'unpaid'}">${safe(o.payment_status)}</span></td></tr>`).join('');
- $('recentRows').innerHTML=recent.map(o=>`<tr><td><strong>#${safe(o.order_number)}</strong></td><td>${safe(o.customer_name)}</td><td>${safe(o.customer_phone)}</td><td>${money(o.total)}</td><td><span class="pill ${o.payment_status==='paid'?'paid':o.payment_status==='partial'?'partial':'unpaid'}">${safe(o.payment_status)}</span></td><td>${safe((o.fulfilment_status||'').replaceAll('_',' '))}</td><td>${dateText(o.created_at)}</td></tr>`).join('');
- $('paidEmpty').hidden=paid.length>0;$('dueEmpty').hidden=due.length>0;$('recentEmpty').hidden=recent.length>0;
-}
-async function enterDashboard(user){
- const profile=await requireAdmin(user);
- setSignedIn(user);loginView.hidden=true;dashboardView.hidden=false;
- $('signedInAs').textContent=profile.full_name+' · Admin';
- await loadDashboard();
-}
-$('loginForm').addEventListener('submit',async e=>{
- e.preventDefault();showError('loginError','');
- const btn=e.submitter;btn.disabled=true;btn.textContent='Signing in…';
- try{
-  const {data,error}=await supabase.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
-  if(error)throw error;
-  await enterDashboard(data.user);
- }catch(err){
-  await supabase.auth.signOut();
-  loginView.hidden=false;dashboardView.hidden=true;
-  showError('loginError',err.message||'Sign-in failed.');
- }finally{btn.disabled=false;btn.textContent='Sign in';}
-});
-$('signOutBtn').addEventListener('click',async()=>{await supabase.auth.signOut();dashboardView.hidden=true;loginView.hidden=false;setSignedIn(null);});
-$('refreshBtn').addEventListener('click',async()=>{try{await loadDashboard();}catch(e){showError('dataError',e.message);}});
-document.querySelectorAll('[data-period]').forEach(btn=>btn.addEventListener('click',async()=>{
- currentPeriod=btn.dataset.period;document.querySelectorAll('[data-period]').forEach(b=>b.classList.toggle('active',b===btn));
- try{await loadDashboard();}catch(e){showError('dataError',e.message);}
-}));
-const {data:{session}}=await supabase.auth.getSession();
-if(session?.user){try{await enterDashboard(session.user);}catch(e){await supabase.auth.signOut();showError('loginError',e.message);loginView.hidden=false;dashboardView.hidden=true;}}
+ async function loadProfile(user){
+   const {data,error}=await db.from('staff_profiles').select('id,full_name,role,active').eq('id',user.id).single();
+   if(error) throw error;
+   if(!data || !data.active || !['admin','cashier'].includes(String(data.role).toLowerCase())) throw new Error('This account is not an active Admin or Cashier account.');
+   return data;
+ }
+ async function enterApp(user){
+   currentUser=user;
+   staff=await loadProfile(user);
+   $('staffLabel').textContent=`${staff.full_name || 'Staff'} · ${staff.role}`;
+   $('loginPanel').classList.add('hidden');$('appPanel').classList.remove('hidden');show($('logoutBtn'),true);
+   document.querySelectorAll('.admin-only').forEach(el=>show(el,staff.role.toLowerCase()==='admin'));
+   await refreshAll();
+   switchTab('current');
+ }
+ async function signOut(){
+   await db.auth.signOut();currentUser=null;staff=null;
+   $('appPanel').classList.add('hidden');$('loginPanel').classList.remove('hidden');show($('logoutBtn'),false);
+ }
+ async function loadData(){
+   const [ordersRes,paymentsRes]=await Promise.all([
+     db.from('orders').select('id,order_number,customer_name,customer_phone,total,payment_status,fulfilment_status,created_at').order('created_at',{ascending:false}).limit(1000),
+     db.from('payments').select('id,order_id,amount,method,reference,paid_at').order('paid_at',{ascending:false}).limit(3000)
+   ]);
+   if(ordersRes.error) throw ordersRes.error;if(paymentsRes.error) throw paymentsRes.error;
+   allOrders=ordersRes.data||[];allPayments=paymentsRes.data||[];
+ }
+ async function refreshAll(){
+   await loadData();renderCurrent();renderUnpaid();renderPaymentList();await refreshClosing();
+   if(staff.role.toLowerCase()==='admin'){await refreshFinance();await refreshHistory();}
+ }
+ function renderCurrent(){
+   const rows=allOrders.filter(o=>isToday(o.created_at)&&activeOrder(o));
+   const total=rows.reduce((a,o)=>a+Number(o.total||0),0), received=rows.reduce((a,o)=>a+orderPaid(o),0);
+   $('currentStats').innerHTML=card('Orders today',rows.length)+card('Order value',money(total))+card('Payments received',money(received))+card('Outstanding',money(Math.max(0,total-received)));
+   $('currentBody').innerHTML=rows.length?rows.map(o=>{
+    const paid=orderPaid(o),bal=balance(o),ps=paymentStatus(o);
+    return `<tr class="${statusClass(ps)}"><td>${esc(orderLabel(o))}</td><td>${fmtTime(o.created_at)}</td><td>${esc(o.customer_name)}</td><td>${esc(o.customer_phone)}</td><td>${money(o.total)}</td><td>${money(paid)}</td><td>${money(bal)}</td><td><span class="pill ${statusClass(ps)}">${ps}</span></td><td>${esc((o.fulfilment_status||'').replaceAll('_',' '))}</td></tr>`;
+   }).join(''):tableEmpty(9);
+ }
+ function getUnpaid(){return allOrders.filter(o=>activeOrder(o)&&balance(o)>0.009)}
+ function renderUnpaid(){
+   const rows=getUnpaid(),out=rows.reduce((a,o)=>a+balance(o),0);
+   $('unpaidStats').innerHTML=card('Orders needing payment',rows.length)+card('Outstanding balance',money(out));
+   $('unpaidBody').innerHTML=rows.length?rows.map(o=>`<tr class="${statusClass(paymentStatus(o))}"><td>${esc(orderLabel(o))}</td><td>${fmtDate(o.created_at)}</td><td>${esc(o.customer_name)}</td><td>${esc(o.customer_phone)}</td><td>${money(o.total)}</td><td>${money(orderPaid(o))}</td><td>${money(balance(o))}</td><td><span class="pill ${statusClass(paymentStatus(o))}">${paymentStatus(o)}</span></td></tr>`).join(''):tableEmpty(8);
+ }
+ function renderPaymentList(){
+   const rows=getUnpaid();
+   $('paymentBody').innerHTML=rows.length?rows.map(o=>`<tr class="${statusClass(paymentStatus(o))}"><td>${esc(orderLabel(o))}</td><td>${fmtDate(o.created_at)}</td><td>${esc(o.customer_name)}</td><td>${esc(o.customer_phone)}</td><td>${money(o.total)}</td><td>${money(orderPaid(o))}</td><td>${money(balance(o))}</td><td><button class="gold" data-pay="${esc(o.id)}">Receive Payment</button></td></tr>`).join(''):tableEmpty(8);
+ }
+ function switchTab(tab){
+   document.querySelectorAll('.section').forEach(el=>el.classList.remove('show'));
+   const target=$('tab-'+tab);if(target)target.classList.add('show');
+   document.querySelectorAll('#nav button').forEach(b=>b.classList.toggle('active',b.dataset.tab===tab));
+ }
+ async function refreshClosing(){
+   const [activeRes,myRes]=await Promise.all([
+     db.from('daily_closings').select('id,business_date,total_cash,total_pochi,total_collected,unpaid_order_count,outstanding_balance,closed_at,closed_by').order('business_date',{ascending:false}).limit(100),
+     db.from('daily_closings').select('business_date,total_cash,total_pochi,total_collected,unpaid_order_count,outstanding_balance,closed_at').eq('closed_by',currentUser.id).order('business_date',{ascending:false}).limit(30)
+   ]);
+   if(activeRes.error) throw activeRes.error;
+   if(myRes.error) throw myRes.error;
+   const today=new Date().toLocaleDateString('en-CA',{timeZone:'Africa/Nairobi'});
+   const closed= (activeRes.data||[]).find(x=>x.business_date===today);
+   if(closed){msg($('closingState'),`Today is already closed. Total collected: ${money(closed.total_collected)}. Admin must reopen the day before more payments can be received.`);$('closeDayBtn').disabled=true;}
+   else{msg($('closingState'),'Today is not closed yet. You can close it when you have finished recording payments.','success');$('closeDayBtn').disabled=false;}
+   const todayOrders=allOrders.filter(o=>isToday(o.created_at)&&activeOrder(o));
+   const todayPayments=allPayments.filter(p=>isToday(p.paid_at));
+   const cash=todayPayments.filter(p=>String(p.method).toLowerCase()==='cash').reduce((a,p)=>a+Number(p.amount||0),0);
+   const pochi=todayPayments.filter(p=>String(p.method).toLowerCase()==='pochi').reduce((a,p)=>a+Number(p.amount||0),0);
+   const outstanding=getUnpaid();
+   $('closingPreview').innerHTML=card('Cash collected today',money(cash))+card('Pochi collected today',money(pochi))+card('Total collected today',money(cash+pochi))+card('Outstanding orders',outstanding.length)+card('Outstanding balance',money(outstanding.reduce((a,o)=>a+balance(o),0)));
+   $('myClosingsBody').innerHTML=(myRes.data||[]).length?myRes.data.map(c=>`<tr><td>${fmtDate(c.business_date)}</td><td>${money(c.total_cash)}</td><td>${money(c.total_pochi)}</td><td>${money(c.total_collected)}</td><td>${c.unpaid_order_count??0}</td><td>${money(c.outstanding_balance)}</td><td>${fmtTime(c.closed_at)}</td></tr>`).join(''):tableEmpty(7);
+ }
+ async function closeDay(){
+   if(!confirm("Close today's sales? Payments will be blocked until Admin reopens the day."))return;
+   $('closeDayBtn').disabled=true;
+   const {error}=await db.rpc('close_daily_sales');
+   if(error){msg($('closingState'),error.message,'error');$('closeDayBtn').disabled=false;return;}
+   msg($('closingState'),'Daily sales closed successfully.','success');
+   await refreshAll();
+ }
+ const pick = (obj, keys) => {for(const k of keys){if(obj && obj[k]!==undefined && obj[k]!==null)return obj[k]}return 0};
+ function renderMetric(label,val){return card(label,typeof val==='number'?money(val):esc(val))}
+ async function refreshFinance(){
+   const {data,error}=await db.rpc('admin_financial_report');
+   if(error){$('financeStats').innerHTML=`<div class="notice error">${esc(error.message)}</div>`;return;}
+   const s=data?.summary||{};
+   $('financeStats').innerHTML=[
+    renderMetric('Total orders',pick(s,['total_orders'])),
+    renderMetric('Total order value',pick(s,['total_order_value'])),
+    renderMetric('Money received',pick(s,['money_received'])),
+    renderMetric('Outstanding balance',pick(s,['outstanding_balance'])),
+    renderMetric('Paid orders',pick(s,['paid_orders'])),
+    renderMetric('Partly paid',pick(s,['partial_orders'])),
+    renderMetric('Unpaid orders',pick(s,['unpaid_orders']))
+   ].join('');
+   const draw=(id,arr)=>{const rows=Array.isArray(arr)?arr:[];$(id).innerHTML=rows.length?rows.map(x=>`<tr><td>${esc(pick(x,['date','week','month','period','label'])||'—')}</td><td>${esc(pick(x,['orders','order_count','total_orders'])||0)}</td><td>${money(pick(x,['order_value','total_order_value','sales','total_sales']))}</td><td>${money(pick(x,['money_received','collected','total_received','revenue']))}</td></tr>`).join(''):tableEmpty(4)};
+   draw('dailySalesBody',data?.daily_sales||data?.daily||[]);
+   draw('weeklySalesBody',data?.weekly_sales||data?.weekly||[]);
+   draw('monthlySalesBody',data?.monthly_sales||data?.monthly||[]);
+ }
+ async function refreshHistory(){
+   const [hist,active]=await Promise.all([
+    db.from('daily_closing_history').select('business_date,total_cash,total_pochi,total_collected,outstanding_balance,closed_at,reopened_at').order('reopened_at',{ascending:false}).limit(100),
+    db.from('daily_closings').select('business_date,total_collected,outstanding_balance,closed_at').order('business_date',{ascending:false}).limit(100)
+   ]);
+   if(hist.error)throw hist.error;if(active.error)throw active.error;
+   $('historyBody').innerHTML=(hist.data||[]).length?hist.data.map(c=>`<tr><td>${fmtDate(c.business_date)}</td><td>${money(c.total_cash)}</td><td>${money(c.total_pochi)}</td><td>${money(c.total_collected)}</td><td>${money(c.outstanding_balance)}</td><td>${fmtTime(c.closed_at)}</td><td>${fmtTime(c.reopened_at)}</td></tr>`).join(''):tableEmpty(7);
+   $('activeClosingsBody').innerHTML=(active.data||[]).length?active.data.map(c=>`<tr><td>${fmtDate(c.business_date)}</td><td>${money(c.total_collected)}</td><td>${money(c.outstanding_balance)}</td><td>${fmtTime(c.closed_at)}</td><td><button class="gold" data-reopen="${esc(c.business_date)}">Reopen day</button></td></tr>`).join(''):tableEmpty(5);
+ }
+ function openPayment(order){
+   selectedOrder=order;
+   $('paymentOrderInfo').innerHTML=`<b>${esc(orderLabel(order))}</b><br>${esc(order.customer_name)} · ${esc(order.customer_phone)}<br>Total: ${money(order.total)} · Paid: ${money(orderPaid(order))} · Balance: <b>${money(balance(order))}</b>`;
+   $('payAmount').value=balance(order).toFixed(2);$('payAmount').max=balance(order).toFixed(2);
+   $('payMethod').value='cash';$('payReference').value='';show($('referenceField'),false);clearMsg($('paymentMessage'));show($('paymentModal'),true);
+ }
+ async function submitPayment(e){
+   e.preventDefault();if(!selectedOrder)return;
+   const amount=Number($('payAmount').value),method=$('payMethod').value,reference=$('payReference').value.trim();
+   if(!Number.isFinite(amount)||amount<=0||amount>balance(selectedOrder)+0.009){msg($('paymentMessage'),'Enter an amount greater than zero and not more than the balance.','error');return;}
+   if(method==='pochi'&&!reference){msg($('paymentMessage'),'Enter the Pochi transaction code.','error');return;}
+   $('confirmPaymentBtn').disabled=true;
+   const {error}=await db.rpc('confirm_order_payment',{p_order_id:selectedOrder.id,p_amount:amount,p_method:method,p_reference:method==='pochi'?reference:null});
+   $('confirmPaymentBtn').disabled=false;
+   if(error){msg($('paymentMessage'),error.message,'error');return;}
+   msg($('paymentMessage'),'Payment recorded successfully.','success');
+   await loadData();renderCurrent();renderUnpaid();renderPaymentList();await refreshClosing();
+   setTimeout(()=>show($('paymentModal'),false),700);
+ }
+ $('loginForm').addEventListener('submit',async e=>{
+   e.preventDefault();clearMsg($('loginMessage'));
+   const {data,error}=await db.auth.signInWithPassword({email:$('email').value.trim(),password:$('password').value});
+   if(error){msg($('loginMessage'),error.message,'error');return;}
+   try{await enterApp(data.user)}catch(err){msg($('loginMessage'),err.message,'error');await db.auth.signOut()}
+ });
+ $('logoutBtn').addEventListener('click',signOut);
+ $('nav').addEventListener('click',e=>{const b=e.target.closest('button[data-tab]');if(b)switchTab(b.dataset.tab)});
+ $('currentBody').addEventListener('click',()=>{});
+ $('paymentBody').addEventListener('click',e=>{const b=e.target.closest('[data-pay]');if(b){const o=allOrders.find(x=>x.id===b.dataset.pay);if(o)openPayment(o)}});
+ $('activeClosingsBody').addEventListener('click',async e=>{
+   const b=e.target.closest('[data-reopen]');if(!b)return;
+   const date=b.dataset.reopen;if(!confirm(`Reopen ${date}? The existing closing will be archived and payments for that date can be recorded again.`))return;
+   b.disabled=true;
+   const {error}=await db.rpc('reopen_daily_sales',{p_business_date:date});
+   if(error){alert(error.message);b.disabled=false;return}
+   alert('Day reopened. The previous closing has been archived.');
+   await refreshAll();
+ });
+ $('paymentForm').addEventListener('submit',submitPayment);
+ $('payMethod').addEventListener('change',()=>show($('referenceField'),$('payMethod').value==='pochi'));
+ $('paymentModalClose').addEventListener('click',()=>show($('paymentModal'),false));
+ $('paymentModal').addEventListener('click',e=>{if(e.target===$('paymentModal'))show($('paymentModal'),false)});
+ $('closeDayBtn').addEventListener('click',closeDay);
+ $('refreshCurrent').addEventListener('click',async()=>{await loadData();renderCurrent()});
+ $('refreshUnpaid').addEventListener('click',async()=>{await loadData();renderUnpaid()});
+ $('refreshPayments').addEventListener('click',async()=>{await loadData();renderPaymentList()});
+ $('refreshClosing').addEventListener('click',refreshClosing);
+ $('refreshFinance').addEventListener('click',refreshFinance);
+ $('refreshHistory').addEventListener('click',refreshHistory);
+ db.auth.getSession().then(async({data})=>{if(data.session){try{await enterApp(data.session.user)}catch(e){await db.auth.signOut();msg($('loginMessage'),e.message,'error')}}});
+ db.auth.onAuthStateChange((_event,session)=>{if(!session&&currentUser)signOut()});
+})();
 </script>
 </body>
 </html>
